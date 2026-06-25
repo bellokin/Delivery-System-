@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DeliveryOS — Dashboard</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #0d0f14;
+    --surface: #161820;
+    --surface2: #1e2028;
+    --border: #2a2d38;
+    --accent: #6c63ff;
+    --accent2: #00d4aa;
+    --danger: #ff4d6d;
+    --warn: #ffb347;
+    --text: #e8eaf0;
+    --muted: #7b7f92;
+    --success: #00d4aa;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Inter', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* ── SIDEBAR ── */
+  #sidebar {
+    width: 220px;
+    min-width: 220px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    height: 100vh;
+    position: sticky;
+    top: 0;
+  }
+
+  .logo {
+    padding: 20px 20px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--accent); }
+
+  .nav-section { padding: 10px 10px 0; }
+  .nav-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; padding: 8px 10px 4px; }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px; border-radius: 8px; cursor: pointer;
+    font-size: 13.5px; color: var(--muted); transition: all .15s;
+    margin-bottom: 2px;
+  }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: rgba(108,99,255,.15); color: var(--accent); }
+  .nav-item .icon { font-size: 15px; width: 18px; text-align: center; }
+
+  .role-badge {
+    margin: auto 20px 16px;
+    background: rgba(108,99,255,.12);
+    border: 1px solid rgba(108,99,255,.3);
+    border-radius: 8px; padding: 10px 12px;
+    font-size: 12px;
+  }
+  .role-badge .name { font-weight: 600; color: var(--text); }
+  .role-badge .role { color: var(--accent); font-size: 11px; margin-top: 2px; }
+
+  /* ── MAIN ── */
+  #main {
+    flex: 1;
+    overflow-y: auto;
+    height: 100vh;
+  }
+
+  /* ── TOPBAR ── */
+  .topbar {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(13,15,20,.9);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 28px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .topbar h1 { font-size: 17px; font-weight: 600; }
+  .topbar-actions { display: flex; gap: 10px; align-items: center; }
+
+  /* ── PANELS ── */
+  .panel { display: none; padding: 28px; }
+  .panel.active { display: block; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-size: 13px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .8px;
+    margin-bottom: 12px; font-weight: 500;
+  }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px,1fr)); gap: 12px; margin-bottom: 20px; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px;
+  }
+  .stat-val { font-size: 26px; font-weight: 700; line-height: 1; }
+  .stat-lbl { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .stat-card.accent { border-color: rgba(108,99,255,.3); }
+  .stat-card.green { border-color: rgba(0,212,170,.3); }
+  .stat-card.warn { border-color: rgba(255,179,71,.3); }
+
+  /* ── FORMS ── */
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-row.triple { grid-template-columns: 1fr 1fr 1fr; }
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 500; }
+
+  input, select, textarea {
+    width: 100%; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 9px 12px; color: var(--text); font-family: var(--sans);
+    font-size: 13.5px; outline: none; transition: border .15s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  select option { background: var(--surface2); }
+  textarea { resize: vertical; min-height: 70px; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    padding: 9px 18px; border-radius: 8px; border: none;
+    font-size: 13.5px; font-weight: 500; cursor: pointer;
+    font-family: var(--sans); transition: all .15s; display: inline-flex;
+    align-items: center; gap: 6px;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #5a52e0; }
+  .btn-success { background: var(--accent2); color: #000; }
+  .btn-success:hover { background: #00b894; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { background: #e0003a; }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--muted); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* ── TABLES ── */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 10px 12px; color: var(--muted); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: .6px; border-bottom: 1px solid var(--border); }
+  td { padding: 11px 12px; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,.02); }
+
+  /* ── BADGES ── */
+  .badge {
+    display: inline-block; padding: 3px 9px; border-radius: 20px;
+    font-size: 11px; font-weight: 600; text-transform: capitalize;
+  }
+  .badge-pending { background: rgba(255,179,71,.15); color: var(--warn); }
+  .badge-accepted { background: rgba(108,99,255,.15); color: var(--accent); }
+  .badge-in_transit, .badge-picked_up { background: rgba(108,99,255,.2); color: #a89cff; }
+  .badge-delivered { background: rgba(0,212,170,.15); color: var(--success); }
+  .badge-cancelled, .badge-failed { background: rgba(255,77,109,.15); color: var(--danger); }
+  .badge-approved { background: rgba(0,212,170,.15); color: var(--success); }
+  .badge-rejected, .badge-suspended { background: rgba(255,77,109,.15); color: var(--danger); }
+  .badge-paid { background: rgba(0,212,170,.15); color: var(--success); }
+  .badge-unpaid { background: rgba(255,179,71,.1); color: var(--warn); }
+  .badge-success { background: rgba(0,212,170,.15); color: var(--success); }
+
+  /* ── AUTH SCREEN ── */
+  #auth-screen {
+    position: fixed; inset: 0; background: var(--bg);
+    display: flex; align-items: center; justify-content: center; z-index: 1000;
+  }
+  .auth-box {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 36px; width: 420px;
+  }
+  .auth-box h2 { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+  .auth-box p { color: var(--muted); font-size: 13.5px; margin-bottom: 24px; }
+  .auth-tabs { display: flex; gap: 0; margin-bottom: 24px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .auth-tab { flex: 1; padding: 8px; text-align: center; cursor: pointer; font-size: 13px; color: var(--muted); transition: all .15s; }
+  .auth-tab.active { background: var(--accent); color: #fff; font-weight: 600; }
+
+  /* ── TOAST ── */
+  #toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+  .toast {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 16px; min-width: 260px;
+    font-size: 13px; animation: slideIn .2s ease;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .toast.success { border-color: rgba(0,212,170,.4); }
+  .toast.error { border-color: rgba(255,77,109,.4); }
+  @keyframes slideIn { from { transform: translateX(40px); opacity:0; } to { transform: translateX(0); opacity:1; } }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.6);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 500; backdrop-filter: blur(4px);
+  }
+  .modal-overlay.hidden { display: none; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 28px; width: 560px; max-width: 95vw;
+    max-height: 85vh; overflow-y: auto;
+  }
+  .modal h3 { font-size: 16px; font-weight: 600; margin-bottom: 20px; }
+  .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+  /* ── MISC ── */
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+  .empty { text-align: center; padding: 48px; color: var(--muted); font-size: 14px; }
+  .empty .icon { font-size: 36px; margin-bottom: 12px; }
+  .mono { font-family: var(--mono); font-size: 12px; color: var(--accent2); }
+  .flex { display: flex; }
+  .gap-2 { gap: 8px; }
+  .gap-3 { gap: 12px; }
+  .items-center { align-items: center; }
+  .justify-between { justify-content: space-between; }
+  .mb-4 { margin-bottom: 16px; }
+  .text-sm { font-size: 13px; }
+  .text-muted { color: var(--muted); }
+  .tracking-info { background: var(--surface2); border-radius: 10px; padding: 16px; margin-top: 12px; }
+  .timeline { list-style: none; }
+  .timeline li { padding: 10px 0 10px 24px; border-left: 2px solid var(--border); position: relative; font-size: 13px; }
+  .timeline li::before { content: ''; position: absolute; left: -5px; top: 14px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .timeline li:last-child { border-left-color: transparent; }
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .section-header h2 { font-size: 16px; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- AUTH SCREEN -->
+<div id="auth-screen">
+  <div class="auth-box">
+    <h2>DeliveryOS</h2>
+    <p>Logistics management platform</p>
+    <div class="auth-tabs">
+      <div class="auth-tab active" onclick="switchAuth('login')">Login</div>
+      <div class="auth-tab" onclick="switchAuth('register')">Register</div>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="login-form">
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="login-email" placeholder="you@example.com"/>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="login-password" placeholder="••••••••"/>
+      </div>
+      <button class="btn btn-primary" style="width:100%" onclick="doLogin()">Sign In</button>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="register-form" style="display:none">
+      <div class="form-row">
+        <div class="form-group">
+          <label>First Name</label>
+          <input type="text" id="reg-first" placeholder="John"/>
+        </div>
+        <div class="form-group">
+          <label>Last Name</label>
+          <input type="text" id="reg-last" placeholder="Doe"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="reg-email" placeholder="you@example.com"/>
+      </div>
+      <div class="form-group">
+        <label>Phone</label>
+        <input type="text" id="reg-phone" placeholder="08012345678"/>
+      </div>
+      <div class="form-group">
+        <label>Role</label>
+        <select id="reg-role">
+          <option value="customer">Customer</option>
+          <option value="rider">Rider</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="reg-password" placeholder="Min 8 characters"/>
+      </div>
+      <div class="form-group">
+        <label>Confirm Password</label>
+        <input type="password" id="reg-password2" placeholder="Repeat password"/>
+      </div>
+      <button class="btn btn-primary" style="width:100%" onclick="doRegister()">Create Account</button>
+    </div>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <div class="logo">Delivery<span>OS</span></div>
+  <div class="nav-section">
+    <div class="nav-label">Main</div>
+    <div class="nav-item active" onclick="goto('dashboard')"><span class="icon">⬡</span> Dashboard</div>
+    <div class="nav-item" onclick="goto('deliveries')"><span class="icon">📦</span> Deliveries</div>
+    <div class="nav-item" onclick="goto('tracking')"><span class="icon">📍</span> Tracking</div>
+    <div class="nav-item" onclick="goto('payments')"><span class="icon">💳</span> Payments</div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Account</div>
+    <div class="nav-item" onclick="goto('addresses')"><span class="icon">🏠</span> Addresses</div>
+    <div class="nav-item" onclick="goto('wallet')"><span class="icon">💰</span> Wallet</div>
+    <div class="nav-item" onclick="goto('notifications')"><span class="icon">🔔</span> Notifications</div>
+    <div class="nav-item" onclick="goto('reviews')"><span class="icon">⭐</span> Reviews</div>
+  </div>
+  <div class="nav-section" id="admin-nav" style="display:none">
+    <div class="nav-label">Admin</div>
+    <div class="nav-item" onclick="goto('admin-riders')"><span class="icon">🏍️</span> Manage Riders</div>
+    <div class="nav-item" onclick="goto('analytics')"><span class="icon">📊</span> Analytics</div>
+  </div>
+  <div class="nav-section" id="rider-nav" style="display:none">
+    <div class="nav-label">Rider</div>
+    <div class="nav-item" onclick="goto('available')"><span class="icon">🗺️</span> Available Jobs</div>
+    <div class="nav-item" onclick="goto('rider-profile')"><span class="icon">👤</span> My Profile</div>
+  </div>
+  <div class="role-badge" id="user-badge">
+    <div class="name" id="badge-name">—</div>
+    <div class="role" id="badge-role">—</div>
+    <div style="margin-top:10px">
+      <button class="btn btn-ghost btn-sm" style="width:100%" onclick="doLogout()">Logout</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+  <div class="topbar">
+    <h1 id="page-title">Dashboard</h1>
+    <div class="topbar-actions">
+      <span class="mono" id="api-base">localhost:8000</span>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="panel active" id="panel-dashboard">
+    <div class="stat-grid" id="dash-stats"></div>
+    <div class="card">
+      <div class="card-title">Recent Deliveries</div>
+      <div class="table-wrap"><table id="dash-deliveries-table">
+        <thead><tr><th>ID</th><th>Sender</th><th>Receiver</th><th>Status</th><th>Fee</th><th>Date</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <!-- DELIVERIES -->
+  <div class="panel" id="panel-deliveries">
+    <div class="section-header">
+      <h2>Deliveries</h2>
+      <button class="btn btn-primary" onclick="openModal('modal-new-delivery')">+ New Delivery</button>
+    </div>
+    <div class="card">
+      <div class="flex gap-2 mb-4">
+        <select id="filter-status" onchange="loadDeliveries()" style="width:auto">
+          <option value="">All Statuses</option>
+          <option>pending</option><option>accepted</option><option>picked_up</option>
+          <option>in_transit</option><option>delivered</option><option>cancelled</option>
+        </select>
+      </div>
+      <div class="table-wrap"><table id="deliveries-table">
+        <thead><tr><th>Sender</th><th>Receiver</th><th>Pickup</th><th>Status</th><th>Payment</th><th>Fee</th><th>Actions</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <!-- TRACKING -->
+  <div class="panel" id="panel-tracking">
+    <h2 style="margin-bottom:16px;font-size:16px;font-weight:600">Delivery Tracking</h2>
+    <div class="card">
+      <div class="flex gap-2 mb-4">
+        <input id="track-id" placeholder="Paste Delivery ID here…" style="flex:1"/>
+        <button class="btn btn-primary" onclick="trackDelivery()">Track</button>
+      </div>
+      <div id="tracking-result"></div>
+    </div>
+  </div>
+
+  <!-- PAYMENTS -->
+  <div class="panel" id="panel-payments">
+    <div class="section-header">
+      <h2>Payments</h2>
+      <button class="btn btn-primary" onclick="openModal('modal-initiate-payment')">Initiate Payment</button>
+    </div>
+    <div class="card">
+      <div class="table-wrap"><table id="payments-table">
+        <thead><tr><th>Delivery</th><th>Amount</th><th>Method</th><th>Status</th><th>Date</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <!-- ADDRESSES -->
+  <div class="panel" id="panel-addresses">
+    <div class="section-header">
+      <h2>Saved Addresses</h2>
+      <button class="btn btn-primary" onclick="openModal('modal-new-address')">+ Add Address</button>
+    </div>
+    <div id="addresses-list"></div>
+  </div>
+
+  <!-- WALLET -->
+  <div class="panel" id="panel-wallet">
+    <h2 style="margin-bottom:16px;font-size:16px;font-weight:600">Wallet</h2>
+    <div class="stat-grid" id="wallet-stats"></div>
+    <div class="card">
+      <div class="section-header">
+        <div class="card-title" style="margin-bottom:0">Transactions</div>
+        <button class="btn btn-success btn-sm" onclick="openModal('modal-withdraw')">Withdraw</button>
+      </div>
+      <div class="divider"></div>
+      <div class="table-wrap"><table id="wallet-table">
+        <thead><tr><th>Type</th><th>Amount</th><th>Description</th><th>Status</th><th>Date</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <!-- NOTIFICATIONS -->
+  <div class="panel" id="panel-notifications">
+    <div class="section-header">
+      <h2>Notifications</h2>
+      <button class="btn btn-ghost btn-sm" onclick="markAllRead()">Mark All Read</button>
+    </div>
+    <div id="notifications-list"></div>
+  </div>
+
+  <!-- REVIEWS -->
+  <div class="panel" id="panel-reviews">
+    <div class="section-header">
+      <h2>Reviews</h2>
+      <button class="btn btn-primary" onclick="openModal('modal-new-review')">+ Add Review</button>
+    </div>
+    <div id="reviews-list"></div>
+  </div>
+
+  <!-- ADMIN RIDERS -->
+  <div class="panel" id="panel-admin-riders">
+    <div class="section-header">
+      <h2>Rider Management</h2>
+      <div class="flex gap-2">
+        <select id="riders-filter" onchange="loadRiders()" style="width:auto">
+          <option value="">All Riders</option>
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+        </select>
+      </div>
+    </div>
+    <div class="card">
+      <div class="table-wrap"><table id="riders-table">
+        <thead><tr><th>Name</th><th>Email</th><th>Vehicle</th><th>Plate</th><th>Status</th><th>Rating</th><th>Actions</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <!-- ANALYTICS -->
+  <div class="panel" id="panel-analytics">
+    <h2 style="margin-bottom:16px;font-size:16px;font-weight:600">Analytics Dashboard</h2>
+    <div id="analytics-content"></div>
+  </div>
+
+  <!-- AVAILABLE JOBS (RIDER) -->
+  <div class="panel" id="panel-available">
+    <h2 style="margin-bottom:16px;font-size:16px;font-weight:600">Available Deliveries</h2>
+    <div class="card">
+      <div class="table-wrap"><table id="available-table">
+        <thead><tr><th>Sender</th><th>Pickup</th><th>Dropoff</th><th>Distance</th><th>Fee</th><th>Action</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <!-- RIDER PROFILE -->
+  <div class="panel" id="panel-rider-profile">
+    <h2 style="margin-bottom:16px;font-size:16px;font-weight:600">Rider Profile</h2>
+    <div id="rider-profile-content"></div>
+  </div>
+
+</div><!-- end #main -->
+
+<!-- TOAST CONTAINER -->
+<div id="toast-container"></div>
+
+<!-- ═══════════════ MODALS ═══════════════ -->
+
+<!-- New Delivery -->
+<div class="modal-overlay hidden" id="modal-new-delivery">
+  <div class="modal">
+    <h3>📦 Create New Delivery</h3>
+    <div class="form-row">
+      <div class="form-group"><label>Sender Name</label><input id="d-sender-name" placeholder="John Doe"/></div>
+      <div class="form-group"><label>Receiver Name</label><input id="d-receiver-name" placeholder="Jane Smith"/></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Sender Phone</label><input id="d-sender-phone" placeholder="+2348012345678"/></div>
+      <div class="form-group"><label>Receiver Phone</label><input id="d-receiver-phone" placeholder="+2348098765432"/></div>
+    </div>
+    <div class="form-group"><label>Pickup Address</label><input id="d-pickup-addr" placeholder="15 Admiralty Way, Lekki Phase 1"/></div>
+    <div class="form-row">
+      <div class="form-group"><label>Pickup Latitude</label><input id="d-pickup-lat" placeholder="6.4474" type="number" step="any"/></div>
+      <div class="form-group"><label>Pickup Longitude</label><input id="d-pickup-lng" placeholder="3.4721" type="number" step="any"/></div>
+    </div>
+    <div class="form-group"><label>Dropoff Address</label><input id="d-dropoff-addr" placeholder="22 Allen Avenue, Ikeja"/></div>
+    <div class="form-row">
+      <div class="form-group"><label>Dropoff Latitude</label><input id="d-dropoff-lat" placeholder="6.6018" type="number" step="any"/></div>
+      <div class="form-group"><label>Dropoff Longitude</label><input id="d-dropoff-lng" placeholder="3.3515" type="number" step="any"/></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Package Type</label>
+        <select id="d-pkg-type">
+          <option>document</option><option>small_parcel</option><option>medium_parcel</option>
+          <option>large_parcel</option><option>fragile</option><option>food</option><option>electronics</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Weight (kg)</label><input id="d-weight" type="number" step="0.1" placeholder="2.5"/></div>
+    </div>
+    <div class="form-group"><label>Notes</label><textarea id="d-notes" placeholder="Call receiver before arrival…"></textarea></div>
+    <div class="form-row">
+      <div class="form-group">
+        <label><input type="checkbox" id="d-scheduled" onchange="toggleScheduled()"/> Scheduled Delivery</label>
+      </div>
+      <div class="form-group" id="scheduled-time-group" style="display:none">
+        <label>Scheduled Time</label><input type="datetime-local" id="d-scheduled-time"/>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-new-delivery')">Cancel</button>
+      <button class="btn btn-primary" onclick="createDelivery()">Create Delivery</button>
+    </div>
+  </div>
+</div>
+
+<!-- Initiate Payment -->
+<div class="modal-overlay hidden" id="modal-initiate-payment">
+  <div class="modal">
+    <h3>💳 Initiate Payment</h3>
+    <div class="form-group"><label>Delivery ID</label><input id="pay-delivery-id" placeholder="Paste delivery UUID"/></div>
+    <div class="form-group"><label>Payment Method</label>
+      <select id="pay-method">
+        <option value="paystack">Paystack (Online)</option>
+        <option value="cash">Cash on Delivery</option>
+        <option value="wallet">Wallet</option>
+      </select>
+    </div>
+    <div class="form-group"><label>Callback URL (Paystack)</label><input id="pay-callback" value="http://localhost:8000/api/payments/verify/"/></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-initiate-payment')">Cancel</button>
+      <button class="btn btn-primary" onclick="initiatePayment()">Pay Now</button>
+    </div>
+  </div>
+</div>
+
+<!-- New Address -->
+<div class="modal-overlay hidden" id="modal-new-address">
+  <div class="modal">
+    <h3>🏠 Save New Address</h3>
+    <div class="form-group"><label>Label</label><input id="addr-label" placeholder="Home, Office, Warehouse…"/></div>
+    <div class="form-group"><label>Full Address</label><textarea id="addr-address" placeholder="15 Admiralty Way, Lekki Phase 1, Lagos"></textarea></div>
+    <div class="form-row">
+      <div class="form-group"><label>Latitude</label><input id="addr-lat" type="number" step="any" placeholder="6.4474"/></div>
+      <div class="form-group"><label>Longitude</label><input id="addr-lng" type="number" step="any" placeholder="3.4721"/></div>
+    </div>
+    <div class="form-group"><label><input type="checkbox" id="addr-default"/> Set as default</label></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-new-address')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveAddress()">Save Address</button>
+    </div>
+  </div>
+</div>
+
+<!-- Withdraw -->
+<div class="modal-overlay hidden" id="modal-withdraw">
+  <div class="modal">
+    <h3>💸 Request Withdrawal</h3>
+    <div class="form-group"><label>Amount (₦)</label><input id="w-amount" type="number" placeholder="5000"/></div>
+    <div class="form-group"><label>Bank Name</label><input id="w-bank" placeholder="GTBank"/></div>
+    <div class="form-group"><label>Account Number</label><input id="w-accnum" placeholder="0123456789"/></div>
+    <div class="form-group"><label>Account Name</label><input id="w-accname" placeholder="John Doe"/></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-withdraw')">Cancel</button>
+      <button class="btn btn-success" onclick="doWithdraw()">Withdraw</button>
+    </div>
+  </div>
+</div>
+
+<!-- New Review -->
+<div class="modal-overlay hidden" id="modal-new-review">
+  <div class="modal">
+    <h3>⭐ Submit Review</h3>
+    <div class="form-group"><label>Delivery ID</label><input id="rev-delivery-id" placeholder="Paste delivery UUID (must be delivered)"/></div>
+    <div class="form-group"><label>Rating (1–5)</label>
+      <select id="rev-rating">
+        <option value="5">⭐⭐⭐⭐⭐ Excellent</option>
+        <option value="4">⭐⭐⭐⭐ Good</option>
+        <option value="3">⭐⭐⭐ Average</option>
+        <option value="2">⭐⭐ Poor</option>
+        <option value="1">⭐ Terrible</option>
+      </select>
+    </div>
+    <div class="form-group"><label>Comment</label><textarea id="rev-comment" placeholder="How was the delivery?"></textarea></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-new-review')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitReview()">Submit Review</button>
+    </div>
+  </div>
+</div>
+
+<!-- Update Status -->
+<div class="modal-overlay hidden" id="modal-update-status">
+  <div class="modal">
+    <h3>🔄 Update Delivery Status</h3>
+    <input type="hidden" id="status-delivery-id"/>
+    <div class="form-group"><label>New Status</label>
+      <select id="new-status">
+        <option value="accepted">Accepted</option>
+        <option value="picked_up">Picked Up</option>
+        <option value="in_transit">In Transit</option>
+        <option value="delivered">Delivered</option>
+        <option value="cancelled">Cancelled</option>
+      </select>
+    </div>
+    <div class="form-group"><label>Description (optional)</label><input id="status-description" placeholder="Package picked up from sender"/></div>
+    <div class="form-group"><label>Cancellation Reason (if cancelling)</label><input id="status-cancel-reason" placeholder="Customer request"/></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-update-status')">Cancel</button>
+      <button class="btn btn-primary" onclick="updateStatus()">Update Status</button>
+    </div>
+  </div>
+</div>
+
+<!-- Approve/Reject Rider -->
+<div class="modal-overlay hidden" id="modal-rider-action">
+  <div class="modal">
+    <h3 id="rider-action-title">Rider Action</h3>
+    <input type="hidden" id="action-rider-id"/>
+    <input type="hidden" id="action-type"/>
+    <div class="form-group"><label>Admin Notes</label><textarea id="action-notes" placeholder="Reason for approval/rejection…"></textarea></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-rider-action')">Cancel</button>
+      <button class="btn btn-primary" id="action-confirm-btn" onclick="confirmRiderAction()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const BASE = 'http://127.0.0.1:8000';
+let token = localStorage.getItem('access_token') || '';
+let currentUser = JSON.parse(localStorage.getItem('current_user') || 'null');
+
+// ════════════════════════════════════════
+// API HELPER
+// ════════════════════════════════════════
+async function api(path, method='GET', body=null, isForm=false) {
+  const headers = { 'Authorization': `Bearer ${token}` };
+  if (!isForm) headers['Content-Type'] = 'application/json';
+  const opts = { method, headers };
+  if (body) opts.body = isForm ? body : JSON.stringify(body);
+  try {
+    const res = await fetch(`${BASE}${path}`, opts);
+    const data = res.headers.get('content-type')?.includes('json') ? await res.json() : {};
+    if (!res.ok) throw { status: res.status, data };
+    return data;
+  } catch(e) {
+    if (e.data) throw e;
+    throw { status: 0, data: { detail: 'Network error — is the server running?' } };
+  }
+}
+
+// ════════════════════════════════════════
+// TOAST
+// ════════════════════════════════════════
+function toast(msg, type='success') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span>${type === 'success' ? '✅' : '❌'}</span> ${msg}`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+// ════════════════════════════════════════
+// MODAL HELPERS
+// ════════════════════════════════════════
+function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+document.querySelectorAll('.modal-overlay').forEach(m =>
+  m.addEventListener('click', e => { if (e.target === m) m.classList.add('hidden'); })
+);
+
+// ════════════════════════════════════════
+// AUTH
+// ════════════════════════════════════════
+function switchAuth(tab) {
+  document.getElementById('login-form').style.display = tab === 'login' ? '' : 'none';
+  document.getElementById('register-form').style.display = tab === 'register' ? '' : 'none';
+  document.querySelectorAll('.auth-tab').forEach((t,i) =>
+    t.classList.toggle('active', (i===0 && tab==='login') || (i===1 && tab==='register'))
+  );
+}
+
+async function doLogin() {
+  try {
+    const data = await api('/api/auth/login/', 'POST', {
+      email: document.getElementById('login-email').value,
+      password: document.getElementById('login-password').value,
+    });
+    token = data.tokens.access;
+    localStorage.setItem('access_token', token);
+    localStorage.setItem('refresh_token', data.tokens.refresh);
+    currentUser = data.user;
+    localStorage.setItem('current_user', JSON.stringify(currentUser));
+    initApp();
+    toast('Welcome back, ' + currentUser.first_name + '!');
+  } catch(e) {
+    toast(JSON.stringify(e.data), 'error');
+  }
+}
+
+async function doRegister() {
+  try {
+    const data = await api('/api/auth/register/', 'POST', {
+      first_name: document.getElementById('reg-first').value,
+      last_name: document.getElementById('reg-last').value,
+      email: document.getElementById('reg-email').value,
+      phone_number: document.getElementById('reg-phone').value,
+      role: document.getElementById('reg-role').value,
+      password: document.getElementById('reg-password').value,
+      password_confirm: document.getElementById('reg-password2').value,
+    });
+    token = data.tokens.access;
+    localStorage.setItem('access_token', token);
+    currentUser = data.user;
+    localStorage.setItem('current_user', JSON.stringify(currentUser));
+    initApp();
+    toast('Account created! Welcome, ' + currentUser.first_name);
+  } catch(e) {
+    toast(Object.values(e.data).flat().join(' '), 'error');
+  }
+}
+
+async function doLogout() {
+  try {
+    await api('/api/auth/logout/', 'POST', { refresh: localStorage.getItem('refresh_token') });
+  } catch(_) {}
+  token = ''; currentUser = null;
+  localStorage.clear();
+  location.reload();
+}
+
+// ════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════
+function initApp() {
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('badge-name').textContent = currentUser.full_name || currentUser.first_name;
+  document.getElementById('badge-role').textContent = currentUser.role.toUpperCase();
+
+  if (currentUser.role === 'admin') {
+    document.getElementById('admin-nav').style.display = '';
+  }
+  if (currentUser.role === 'rider') {
+    document.getElementById('rider-nav').style.display = '';
+  }
+  goto('dashboard');
+}
+
+// ════════════════════════════════════════
+// NAVIGATION
+// ════════════════════════════════════════
+const pageTitles = {
+  dashboard: 'Dashboard', deliveries: 'Deliveries', tracking: 'Tracking',
+  payments: 'Payments', addresses: 'Saved Addresses', wallet: 'Wallet',
+  notifications: 'Notifications', reviews: 'Reviews',
+  'admin-riders': 'Rider Management', analytics: 'Analytics',
+  available: 'Available Jobs', 'rider-profile': 'Rider Profile'
+};
+const loaders = {
+  dashboard: loadDashboard, deliveries: loadDeliveries, payments: loadPayments,
+  addresses: loadAddresses, wallet: loadWallet, notifications: loadNotifications,
+  reviews: loadReviews, 'admin-riders': loadRiders, analytics: loadAnalytics,
+  available: loadAvailable, 'rider-profile': loadRiderProfile,
+};
+
+function goto(page) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('panel-' + page)?.classList.add('active');
+  document.getElementById('page-title').textContent = pageTitles[page] || page;
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.getAttribute('onclick')?.includes(`'${page}'`)) n.classList.add('active');
+  });
+  if (loaders[page]) loaders[page]();
+}
+
+// ════════════════════════════════════════
+// DASHBOARD
+// ════════════════════════════════════════
+async function loadDashboard() {
+  try {
+    const deliveries = await api('/api/deliveries/');
+    const wallet = await api('/api/wallet/');
+    const notifications = await api('/api/notifications/?unread=1');
+    const results = deliveries.results || [];
+
+    const stats = [
+      { val: deliveries.count, lbl: 'Total Deliveries', cls: 'accent' },
+      { val: `₦${parseFloat(wallet.balance).toLocaleString()}`, lbl: 'Wallet Balance', cls: 'green' },
+      { val: results.filter(d=>d.status==='pending').length, lbl: 'Pending', cls: 'warn' },
+      { val: notifications.count, lbl: 'Unread Notifications', cls: '' },
+    ];
+
+    document.getElementById('dash-stats').innerHTML = stats.map(s =>
+      `<div class="stat-card ${s.cls}"><div class="stat-val">${s.val}</div><div class="stat-lbl">${s.lbl}</div></div>`
+    ).join('');
+
+    const tbody = document.querySelector('#dash-deliveries-table tbody');
+    tbody.innerHTML = results.slice(0,8).map(d => `
+      <tr>
+        <td class="mono">${d.id.slice(0,8)}…</td>
+        <td>${d.sender_name}</td>
+        <td>${d.receiver_name}</td>
+        <td><span class="badge badge-${d.status}">${d.status}</span></td>
+        <td>₦${parseFloat(d.delivery_fee).toLocaleString()}</td>
+        <td>${new Date(d.created_at).toLocaleDateString()}</td>
+      </tr>`).join('') || '<tr><td colspan="6" class="empty">No deliveries yet</td></tr>';
+  } catch(e) { toast('Error loading dashboard', 'error'); }
+}
+
+// ════════════════════════════════════════
+// DELIVERIES
+// ════════════════════════════════════════
+async function loadDeliveries() {
+  const status = document.getElementById('filter-status')?.value;
+  try {
+    const data = await api(`/api/deliveries/${status ? '?status='+status : ''}`);
+    const tbody = document.querySelector('#deliveries-table tbody');
+    const rows = (data.results || []);
+    tbody.innerHTML = rows.length ? rows.map(d => `
+      <tr>
+        <td>${d.sender_name}<br><small class="text-muted">${d.sender_phone}</small></td>
+        <td>${d.receiver_name}<br><small class="text-muted">${d.receiver_phone}</small></td>
+        <td style="max-width:160px;font-size:12px">${d.pickup_address}</td>
+        <td><span class="badge badge-${d.status}">${d.status.replace('_',' ')}</span></td>
+        <td><span class="badge badge-${d.payment_status}">${d.payment_status}</span></td>
+        <td>₦${parseFloat(d.delivery_fee).toLocaleString()}</td>
+        <td>
+          <div class="flex gap-2">
+            <button class="btn btn-ghost btn-sm" onclick="quickTrack('${d.id}')">Track</button>
+            ${currentUser.role !== 'customer' ? `<button class="btn btn-primary btn-sm" onclick="openStatusModal('${d.id}')">Status</button>` : ''}
+            ${d.payment_status === 'unpaid' && currentUser.role === 'customer' ? `<button class="btn btn-success btn-sm" onclick="quickPay('${d.id}')">Pay</button>` : ''}
+          </div>
+        </td>
+      </tr>`).join('') : '<tr><td colspan="7"><div class="empty"><div class="icon">📦</div>No deliveries found</div></td></tr>';
+  } catch(e) { toast('Failed to load deliveries', 'error'); }
+}
+
+async function createDelivery() {
+  const body = {
+    sender_name: document.getElementById('d-sender-name').value,
+    receiver_name: document.getElementById('d-receiver-name').value,
+    sender_phone: document.getElementById('d-sender-phone').value,
+    receiver_phone: document.getElementById('d-receiver-phone').value,
+    pickup_address: document.getElementById('d-pickup-addr').value,
+    pickup_latitude: parseFloat(document.getElementById('d-pickup-lat').value),
+    pickup_longitude: parseFloat(document.getElementById('d-pickup-lng').value),
+    dropoff_address: document.getElementById('d-dropoff-addr').value,
+    dropoff_latitude: parseFloat(document.getElementById('d-dropoff-lat').value),
+    dropoff_longitude: parseFloat(document.getElementById('d-dropoff-lng').value),
+    package_type: document.getElementById('d-pkg-type').value,
+    package_weight: parseFloat(document.getElementById('d-weight').value),
+    delivery_notes: document.getElementById('d-notes').value,
+    is_scheduled: document.getElementById('d-scheduled').checked,
+    scheduled_time: document.getElementById('d-scheduled-time').value || null,
+  };
+  try {
+    const data = await api('/api/deliveries/', 'POST', body);
+    closeModal('modal-new-delivery');
+    toast(`Delivery created! Fee: ₦${parseFloat(data.delivery_fee).toLocaleString()}`);
+    loadDeliveries();
+  } catch(e) {
+    toast(Object.values(e.data).flat().join(' '), 'error');
+  }
+}
+
+function toggleScheduled() {
+  document.getElementById('scheduled-time-group').style.display =
+    document.getElementById('d-scheduled').checked ? '' : 'none';
+}
+
+function openStatusModal(id) {
+  document.getElementById('status-delivery-id').value = id;
+  openModal('modal-update-status');
+}
+
+async function updateStatus() {
+  const id = document.getElementById('status-delivery-id').value;
+  const body = {
+    status: document.getElementById('new-status').value,
+    description: document.getElementById('status-description').value,
+    cancellation_reason: document.getElementById('status-cancel-reason').value,
+  };
+  try {
+    await api(`/api/deliveries/${id}/status/`, 'PATCH', body);
+    closeModal('modal-update-status');
+    toast('Status updated!');
+    loadDeliveries();
+  } catch(e) {
+    toast(e.data?.error || JSON.stringify(e.data), 'error');
+  }
+}
+
+function quickTrack(id) {
+  document.getElementById('track-id').value = id;
+  goto('tracking');
+  trackDelivery();
+}
+
+function quickPay(id) {
+  document.getElementById('pay-delivery-id').value = id;
+  openModal('modal-initiate-payment');
+}
+
+// ════════════════════════════════════════
+// TRACKING
+// ════════════════════════════════════════
+async function trackDelivery() {
+  const id = document.getElementById('track-id').value.trim();
+  if (!id) return toast('Enter a delivery ID', 'error');
+  const el = document.getElementById('tracking-result');
+  el.innerHTML = '<div class="text-muted text-sm">Loading…</div>';
+  try {
+    const data = await api(`/api/deliveries/${id}/tracking/`);
+    const statusColor = { pending:'warn', accepted:'accent', picked_up:'accent', in_transit:'accent', delivered:'success', cancelled:'danger', failed:'danger' };
+    el.innerHTML = `
+      <div class="tracking-info">
+        <div class="flex justify-between items-center mb-4">
+          <div>
+            <span class="badge badge-${data.current_status}">${data.current_status.replace('_',' ')}</span>
+            <span class="text-muted text-sm" style="margin-left:10px">~${data.estimated_distance_km} km</span>
+          </div>
+          <span class="mono">${id.slice(0,12)}…</span>
+        </div>
+        ${data.rider_current_location ? `
+          <div style="background:var(--surface);border-radius:8px;padding:12px;margin-bottom:12px;font-size:13px">
+            📍 Rider Location: ${data.rider_current_location.latitude ?? '—'}, ${data.rider_current_location.longitude ?? '—'}
+            &nbsp;·&nbsp; ${data.rider_current_location.is_available ? '🟢 Available' : '🔴 Busy'}
+          </div>` : ''}
+        <div class="card-title">Timeline</div>
+        <ul class="timeline">
+          ${(data.timeline || []).map(t => `
+            <li>
+              <strong>${t.status.replace('_',' ')}</strong>
+              <span class="text-muted" style="margin-left:8px;font-size:12px">${new Date(t.timestamp).toLocaleString()}</span>
+              ${t.description ? `<div class="text-muted" style="font-size:12px;margin-top:2px">${t.description}</div>` : ''}
+            </li>`).join('') || '<li class="text-muted">No tracking events yet</li>'}
+        </ul>
+      </div>`;
+  } catch(e) {
+    el.innerHTML = `<div class="empty"><div class="icon">🔍</div>Delivery not found or access denied</div>`;
+  }
+}
+
+// ════════════════════════════════════════
+// PAYMENTS
+// ════════════════════════════════════════
+async function loadPayments() {
+  try {
+    const data = await api('/api/payments/');
+    const tbody = document.querySelector('#payments-table tbody');
+    tbody.innerHTML = (data.results||[]).length ? (data.results||[]).map(p => `
+      <tr>
+        <td class="mono" style="font-size:11px">${p.delivery?.id?.slice(0,12) ?? '—'}…</td>
+        <td>₦${parseFloat(p.amount).toLocaleString()}</td>
+        <td>${p.method}</td>
+        <td><span class="badge badge-${p.status}">${p.status}</span></td>
+        <td>${p.paid_at ? new Date(p.paid_at).toLocaleString() : new Date(p.created_at).toLocaleDateString()}</td>
+      </tr>`).join('')
+      : '<tr><td colspan="5"><div class="empty"><div class="icon">💳</div>No payments yet</div></td></tr>';
+  } catch(e) { toast('Failed to load payments', 'error'); }
+}
+
+async function initiatePayment() {
+  const body = {
+    delivery_id: document.getElementById('pay-delivery-id').value,
+    method: document.getElementById('pay-method').value,
+    callback_url: document.getElementById('pay-callback').value,
+  };
+  try {
+    const data = await api('/api/payments/initiate/', 'POST', body);
+    closeModal('modal-initiate-payment');
+    if (data.authorization_url) {
+      toast('Redirecting to Paystack…');
+      setTimeout(() => window.open(data.authorization_url, '_blank'), 1000);
+    } else {
+      toast('Payment recorded: ' + data.message);
+    }
+    loadPayments();
+  } catch(e) {
+    toast(e.data?.error || JSON.stringify(e.data), 'error');
+  }
+}
+
+// ════════════════════════════════════════
+// ADDRESSES
+// ════════════════════════════════════════
+async function loadAddresses() {
+  try {
+    const data = await api('/api/addresses/');
+    const el = document.getElementById('addresses-list');
+    el.innerHTML = (data.results||[]).length ? (data.results||[]).map(a => `
+      <div class="card">
+        <div class="flex justify-between items-center">
+          <div>
+            <strong>${a.label}</strong> ${a.is_default ? '<span class="badge badge-approved" style="margin-left:8px">Default</span>' : ''}
+            <div class="text-muted text-sm" style="margin-top:4px">${a.address}</div>
+            ${a.latitude ? `<div class="mono" style="margin-top:4px">${a.latitude}, ${a.longitude}</div>` : ''}
+          </div>
+          <button class="btn btn-danger btn-sm" onclick="deleteAddress('${a.id}')">Delete</button>
+        </div>
+      </div>`).join('')
+      : '<div class="empty"><div class="icon">🏠</div>No saved addresses</div>';
+  } catch(e) { toast('Failed to load addresses', 'error'); }
+}
+
+async function saveAddress() {
+  const body = {
+    label: document.getElementById('addr-label').value,
+    address: document.getElementById('addr-address').value,
+    latitude: parseFloat(document.getElementById('addr-lat').value) || null,
+    longitude: parseFloat(document.getElementById('addr-lng').value) || null,
+    is_default: document.getElementById('addr-default').checked,
+  };
+  try {
+    await api('/api/addresses/', 'POST', body);
+    closeModal('modal-new-address');
+    toast('Address saved!');
+    loadAddresses();
+  } catch(e) { toast(JSON.stringify(e.data), 'error'); }
+}
+
+async function deleteAddress(id) {
+  if (!confirm('Delete this address?')) return;
+  try {
+    await api(`/api/addresses/${id}/`, 'DELETE');
+    toast('Address deleted');
+    loadAddresses();
+  } catch(e) { toast('Failed to delete', 'error'); }
+}
+
+// ════════════════════════════════════════
+// WALLET
+// ════════════════════════════════════════
+async function loadWallet() {
+  try {
+    const [wallet, txns] = await Promise.all([
+      api('/api/wallet/'),
+      api('/api/wallet/transactions/'),
+    ]);
+    document.getElementById('wallet-stats').innerHTML = `
+      <div class="stat-card green"><div class="stat-val">₦${parseFloat(wallet.balance).toLocaleString()}</div><div class="stat-lbl">Available Balance</div></div>
+      <div class="stat-card accent"><div class="stat-val">₦${parseFloat(wallet.total_earned).toLocaleString()}</div><div class="stat-lbl">Total Earned</div></div>
+      <div class="stat-card"><div class="stat-val">₦${parseFloat(wallet.total_withdrawn).toLocaleString()}</div><div class="stat-lbl">Total Withdrawn</div></div>
+    `;
+    const tbody = document.querySelector('#wallet-table tbody');
+    tbody.innerHTML = (txns.results||[]).length ? (txns.results||[]).map(t => `
+      <tr>
+        <td><span class="badge badge-${t.transaction_type==='credit'?'approved':t.transaction_type==='debit'?'cancelled':'pending'}">${t.transaction_type}</span></td>
+        <td style="color:${t.transaction_type==='credit'?'var(--success)':'var(--danger)'}">
+          ${t.transaction_type==='credit' ? '+' : '-'}₦${parseFloat(t.amount).toLocaleString()}
+        </td>
+        <td>${t.description || '—'}</td>
+        <td><span class="badge badge-${t.status}">${t.status}</span></td>
+        <td>${new Date(t.created_at).toLocaleString()}</td>
+      </tr>`).join('')
+      : '<tr><td colspan="5"><div class="empty"><div class="icon">💰</div>No transactions yet</div></td></tr>';
+  } catch(e) { toast('Failed to load wallet', 'error'); }
+}
+
+async function doWithdraw() {
+  const body = {
+    amount: document.getElementById('w-amount').value,
+    bank_name: document.getElementById('w-bank').value,
+    account_number: document.getElementById('w-accnum').value,
+    account_name: document.getElementById('w-accname').value,
+  };
+  try {
+    await api('/api/wallet/withdraw/', 'POST', body);
+    closeModal('modal-withdraw');
+    toast('Withdrawal request submitted!');
+    loadWallet();
+  } catch(e) { toast(e.data?.error || JSON.stringify(e.data), 'error'); }
+}
+
+// ════════════════════════════════════════
+// NOTIFICATIONS
+// ════════════════════════════════════════
+async function loadNotifications() {
+  try {
+    const data = await api('/api/notifications/');
+    const el = document.getElementById('notifications-list');
+    el.innerHTML = (data.results||[]).length ? (data.results||[]).map(n => `
+      <div class="card" style="${!n.is_read ? 'border-color:rgba(108,99,255,.3)' : ''}">
+        <div class="flex justify-between items-center">
+          <div>
+            <strong>${n.title}</strong>
+            ${!n.is_read ? '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-left:8px;vertical-align:middle"></span>' : ''}
+            <div class="text-muted text-sm" style="margin-top:4px">${n.message}</div>
+            <div style="margin-top:6px;font-size:11px;color:var(--muted)">${new Date(n.created_at).toLocaleString()} · ${n.notification_type}</div>
+          </div>
+        </div>
+      </div>`).join('')
+      : '<div class="empty"><div class="icon">🔔</div>No notifications</div>';
+  } catch(e) { toast('Failed to load notifications', 'error'); }
+}
+
+async function markAllRead() {
+  try {
+    await api('/api/notifications/mark-all-read/', 'POST');
+    toast('All marked as read');
+    loadNotifications();
+  } catch(e) { toast('Failed', 'error'); }
+}
+
+// ════════════════════════════════════════
+// REVIEWS
+// ════════════════════════════════════════
+async function loadReviews() {
+  try {
+    const data = await api('/api/reviews/');
+    const el = document.getElementById('reviews-list');
+    el.innerHTML = (data.results||[]).length ? (data.results||[]).map(r => `
+      <div class="card">
+        <div class="flex justify-between">
+          <div>
+            <strong>${'⭐'.repeat(r.rating)}</strong>
+            <span class="text-muted text-sm" style="margin-left:8px">by ${r.customer?.full_name || 'Customer'}</span>
+            ${r.comment ? `<div style="margin-top:6px;font-size:13px">${r.comment}</div>` : ''}
+            <div style="margin-top:6px;font-size:11px;color:var(--muted)">${new Date(r.created_at).toLocaleDateString()}</div>
+          </div>
+        </div>
+      </div>`).join('')
+      : '<div class="empty"><div class="icon">⭐</div>No reviews yet</div>';
+  } catch(e) { toast('Failed to load reviews', 'error'); }
+}
+
+async function submitReview() {
+  const body = {
+    delivery: document.getElementById('rev-delivery-id').value,
+    rating: parseInt(document.getElementById('rev-rating').value),
+    comment: document.getElementById('rev-comment').value,
+  };
+  try {
+    await api('/api/reviews/', 'POST', body);
+    closeModal('modal-new-review');
+    toast('Review submitted!');
+    loadReviews();
+  } catch(e) { toast(Object.values(e.data).flat().join(' '), 'error'); }
+}
+
+// ════════════════════════════════════════
+// ADMIN — RIDERS
+// ════════════════════════════════════════
+async function loadRiders() {
+  const status = document.getElementById('riders-filter')?.value;
+  const path = status === 'pending' ? '/api/admin/riders/pending/' : `/api/admin/riders/${status ? '?status='+status : ''}`;
+  try {
+    const data = await api(path);
+    const tbody = document.querySelector('#riders-table tbody');
+    tbody.innerHTML = (data.results||[]).length ? (data.results||[]).map(r => `
+      <tr>
+        <td>${r.user.full_name}</td>
+        <td>${r.user.email}</td>
+        <td>${r.vehicle_type}</td>
+        <td class="mono">${r.vehicle_plate}</td>
+        <td><span class="badge badge-${r.status}">${r.status}</span></td>
+        <td>${r.average_rating}★</td>
+        <td>
+          ${r.status === 'pending' ? `
+            <div class="flex gap-2">
+              <button class="btn btn-success btn-sm" onclick="riderAction('${r.id}','approve')">Approve</button>
+              <button class="btn btn-danger btn-sm" onclick="riderAction('${r.id}','reject')">Reject</button>
+            </div>` : `<span class="text-muted text-sm">${r.approved_at ? 'Since '+new Date(r.approved_at).toLocaleDateString() : '—'}</span>`}
+        </td>
+      </tr>`).join('')
+      : '<tr><td colspan="7"><div class="empty"><div class="icon">🏍️</div>No riders found</div></td></tr>';
+  } catch(e) { toast('Failed to load riders', 'error'); }
+}
+
+function riderAction(id, type) {
+  document.getElementById('action-rider-id').value = id;
+  document.getElementById('action-type').value = type;
+  document.getElementById('rider-action-title').textContent = type === 'approve' ? '✅ Approve Rider' : '❌ Reject Rider';
+  document.getElementById('action-confirm-btn').className = `btn ${type === 'approve' ? 'btn-success' : 'btn-danger'}`;
+  document.getElementById('action-confirm-btn').textContent = type === 'approve' ? 'Approve' : 'Reject';
+  openModal('modal-rider-action');
+}
+
+async function confirmRiderAction() {
+  const id = document.getElementById('action-rider-id').value;
+  const type = document.getElementById('action-type').value;
+  const notes = document.getElementById('action-notes').value;
+  try {
+    await api(`/api/admin/riders/${id}/${type}/`, 'PATCH', { admin_notes: notes });
+    closeModal('modal-rider-action');
+    toast(`Rider ${type}d successfully`);
+    loadRiders();
+  } catch(e) { toast(JSON.stringify(e.data), 'error'); }
+}
+
+// ════════════════════════════════════════
+// ANALYTICS
+// ════════════════════════════════════════
+async function loadAnalytics() {
+  try {
+    const role = currentUser.role;
+    const data = await api(role === 'admin' ? '/api/analytics/admin/' : '/api/analytics/rider/');
+    const el = document.getElementById('analytics-content');
+
+    if (role === 'admin') {
+      el.innerHTML = `
+        <div class="stat-grid">
+          <div class="stat-card accent"><div class="stat-val">${data.deliveries.total}</div><div class="stat-lbl">Total Deliveries</div></div>
+          <div class="stat-card green"><div class="stat-val">${data.deliveries.this_month}</div><div class="stat-lbl">This Month</div></div>
+          <div class="stat-card warn"><div class="stat-val">${data.deliveries.success_rate_percent}%</div><div class="stat-lbl">Success Rate</div></div>
+          <div class="stat-card green"><div class="stat-val">₦${parseFloat(data.revenue.total).toLocaleString()}</div><div class="stat-lbl">Total Revenue</div></div>
+          <div class="stat-card"><div class="stat-val">₦${parseFloat(data.revenue.this_month).toLocaleString()}</div><div class="stat-lbl">Revenue This Month</div></div>
+          <div class="stat-card accent"><div class="stat-val">${data.riders.total_approved}</div><div class="stat-lbl">Approved Riders</div></div>
+          <div class="stat-card warn"><div class="stat-val">${data.riders.pending_approval}</div><div class="stat-lbl">Pending Approval</div></div>
+          <div class="stat-card"><div class="stat-val">${data.customers.total}</div><div class="stat-lbl">Total Customers</div></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Delivery Status Breakdown</div>
+          ${Object.entries(data.deliveries.by_status||{}).map(([s,c]) =>
+            `<div class="flex justify-between items-center" style="padding:8px 0;border-bottom:1px solid var(--border)">
+              <span class="badge badge-${s}">${s.replace('_',' ')}</span>
+              <strong>${c}</strong>
+            </div>`).join('')}
+        </div>`;
+    } else {
+      el.innerHTML = `
+        <div class="stat-grid">
+          <div class="stat-card accent"><div class="stat-val">${data.deliveries.completed}</div><div class="stat-lbl">Completed</div></div>
+          <div class="stat-card warn"><div class="stat-val">${data.deliveries.in_progress}</div><div class="stat-lbl">In Progress</div></div>
+          <div class="stat-card green"><div class="stat-val">₦${parseFloat(data.earnings.total).toLocaleString()}</div><div class="stat-lbl">Total Earned</div></div>
+          <div class="stat-card green"><div class="stat-val">₦${parseFloat(data.earnings.wallet_balance).toLocaleString()}</div><div class="stat-lbl">Wallet Balance</div></div>
+          <div class="stat-card accent"><div class="stat-val">${data.ratings.average}★</div><div class="stat-lbl">Avg Rating</div></div>
+          <div class="stat-card"><div class="stat-val">${data.ratings.total_reviews}</div><div class="stat-lbl">Total Reviews</div></div>
+        </div>`;
+    }
+  } catch(e) { toast('Failed to load analytics', 'error'); }
+}
+
+// ════════════════════════════════════════
+// AVAILABLE JOBS (RIDER)
+// ════════════════════════════════════════
+async function loadAvailable() {
+  try {
+    const data = await api('/api/deliveries/available/');
+    const tbody = document.querySelector('#available-table tbody');
+    tbody.innerHTML = (data.results||[]).length ? (data.results||[]).map(d => `
+      <tr>
+        <td>${d.sender_name}<br><small class="text-muted">${d.sender_phone}</small></td>
+        <td style="font-size:12px">${d.pickup_address}</td>
+        <td style="font-size:12px">${d.dropoff_address}</td>
+        <td>${d.estimated_distance_km} km</td>
+        <td>₦${parseFloat(d.delivery_fee).toLocaleString()}</td>
+        <td><button class="btn btn-success btn-sm" onclick="acceptDelivery('${d.id}')">Accept</button></td>
+      </tr>`).join('')
+      : '<tr><td colspan="6"><div class="empty"><div class="icon">🗺️</div>No available deliveries right now</div></td></tr>';
+  } catch(e) { toast('Failed to load available deliveries', 'error'); }
+}
+
+async function acceptDelivery(id) {
+  try {
+    await api(`/api/deliveries/${id}/status/`, 'PATCH', { status: 'accepted' });
+    toast('Delivery accepted! Check your deliveries.');
+    loadAvailable();
+  } catch(e) { toast(e.data?.error || JSON.stringify(e.data), 'error'); }
+}
+
+// ════════════════════════════════════════
+// RIDER PROFILE
+// ════════════════════════════════════════
+async function loadRiderProfile() {
+  try {
+    const r = await api('/api/riders/profile/');
+    document.getElementById('rider-profile-content').innerHTML = `
+      <div class="stat-grid">
+        <div class="stat-card accent"><div class="stat-val">${r.total_deliveries}</div><div class="stat-lbl">Total Deliveries</div></div>
+        <div class="stat-card green"><div class="stat-val">${r.average_rating}★</div><div class="stat-lbl">Average Rating</div></div>
+        <div class="stat-card"><div class="stat-val"><span class="badge badge-${r.status}">${r.status}</span></div><div class="stat-lbl">Approval Status</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Profile Details</div>
+        <table style="font-size:13px">
+          <tr><td style="padding:8px 0;color:var(--muted);width:140px">Vehicle Type</td><td>${r.vehicle_type}</td></tr>
+          <tr><td style="padding:8px 0;color:var(--muted)">Plate Number</td><td class="mono">${r.vehicle_plate}</td></tr>
+          <tr><td style="padding:8px 0;color:var(--muted)">License No.</td><td class="mono">${r.license_number}</td></tr>
+          <tr><td style="padding:8px 0;color:var(--muted)">Available</td><td>${r.is_available ? '🟢 Yes' : '🔴 No'}</td></tr>
+          <tr><td style="padding:8px 0;color:var(--muted)">Approved At</td><td>${r.approved_at ? new Date(r.approved_at).toLocaleString() : '—'}</td></tr>
+          <tr><td style="padding:8px 0;color:var(--muted)">Admin Notes</td><td>${r.admin_notes || '—'}</td></tr>
+        </table>
+      </div>`;
+  } catch(e) {
+    document.getElementById('rider-profile-content').innerHTML =
+      '<div class="empty"><div class="icon">👤</div>No rider profile found. Register as a rider first.</div>';
+  }
+}
+
+// ════════════════════════════════════════
+// BOOT
+// ════════════════════════════════════════
+if (token && currentUser) {
+  initApp();
+}
+</script>
+</body>
+</html>
